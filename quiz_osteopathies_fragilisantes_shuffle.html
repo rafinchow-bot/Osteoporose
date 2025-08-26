@@ -1,0 +1,342 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Quiz Ostéopathies fragilisantes — choix aléatoires</title>
+<style>
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 0; background: #f7f7fb; color: #222; }
+  .app { max-width: 900px; margin: 0 auto; padding: 24px; }
+  .card { background: #fff; border-radius: 12px; padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.06); }
+  h1 { margin-top: 0; font-size: 24px; }
+  .meta { display: flex; gap: 12px; align-items: center; margin: 8px 0 12px; flex-wrap: wrap; }
+  .tag { padding: 6px 10px; border-radius: 999px; background: #eff1ff; }
+  .timer { font-weight: 700; }
+  .question { font-size: 19px; margin: 14px 0; white-space: pre-wrap; }
+  .choices { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  .choice { padding: 12px 14px; border: 1px solid #e5e7eb; border-radius: 10px; background: #fafafa; cursor: pointer; text-align: left; }
+  .choice:hover { transform: translateY(-1px); }
+  .choice.correct { border-color: #16a34a; background: #ecfdf5; }
+  .choice.wrong { border-color: #dc2626; background: #fef2f2; }
+  .progress { height: 8px; background: #eee; border-radius: 999px; overflow: hidden; margin: 14px 0; }
+  .bar { height: 100%; width: 0%; background: #6366f1; transition: width .2s linear; }
+  .footer { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; gap: 12px; flex-wrap: wrap; }
+  .btn { padding: 10px 16px; border-radius: 10px; border: 1px solid #d1d5db; background: #fff; cursor: pointer; }
+  .btn.primary { background: #4f46e5; border-color: #4f46e5; color: #fff; }
+  .score { font-weight: 700; }
+  .muted { color: #666; }
+  @media (max-width:600px) { .question { font-size: 16px; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="card">
+    <h1>Quiz : Ostéopathies fragilisantes</h1>
+    <div class="meta">
+      <div class="tag">⏱️ <span class="timer">15</span>s</div>
+      <div class="tag">Question <span class="qnum">1</span>/<span class="qtotal"></span></div>
+      <div class="tag">Score : <span class="score">0</span></div>
+    </div>
+    <div class="progress"><div class="bar"></div></div>
+    <div class="question"></div>
+    <div class="choices"></div>
+    <div class="footer">
+      <div class="muted">Barème : +10 bonne réponse · -20 mauvaise ou temps écoulé</div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" onclick="location.reload()">Recommencer</button>
+        <button class="btn primary next" disabled>Suivant</button>
+      </div>
+    </div>
+  </div>
+  <p class="muted" style="margin-top:12px;">Les <em>réponses</em> sont mélangées à chaque question.</p>
+</div>
+
+<script>
+// --- Data (même contenu que précédemment) ---
+const QUESTIONS = [
+  {question:"Définition de l’ostéoporose (densitométrique)",choices:[
+    "Maladie généralisée du squelette avec résistance osseuse diminuée (T-score ≤ −2,5)",
+    "Maladie inflammatoire chronique des articulations entraînant érosion osseuse",
+    "Dégénérescence progressive du cartilage articulaire avec perte fonctionnelle",
+    "Trouble congénital du tissu conjonctif affectant la structure osseuse"],correct:0},
+  {question:"Complication majeure de l’ostéoporose",choices:[
+    "Fractures après traumatisme à faible énergie chez sujets âgés",
+    "Infection osseuse chronique secondaire à l’altération osseuse",
+    "Raideur articulaire sévère et limitation fonctionnelle progressive",
+    "Déformations congénitales du squelette détectées précocement"],correct:0},
+  {question:"Quelles fractures sont dites « sévères » ?",choices:[
+    "Fracture de l’extrémité supérieure du fémur, vertèbres, bassin, tibia proximal",
+    "Fracture distale du radius isolée sans retentissement majeur",
+    "Fractures costales multiples sans atteinte viscérale associée",
+    "Fracture de l’extrémité distale du tibia sans déplacement significatif"],correct:0},
+  {question:"Risque de fracture après 50 ans (Femme / Homme)",choices:[
+    "1 femme sur 2 et 1 homme sur 5","1 femme sur 10 et 1 homme sur 10",
+    "1 femme sur 3 et 1 homme sur 6","1 femme sur 4 et 1 homme sur 7"],correct:0},
+  {question:"Incidence annuelle approximative en France (FESF)",choices:[
+    "Environ 70 000 fractures de l’extrémité supérieure du fémur par an",
+    "Environ 5 000 fractures de l’extrémité supérieure du fémur par an",
+    "Environ 200 000 fractures de l’extrémité supérieure du fémur par an",
+    "Aucune fracture de ce type recensée annuellement"],correct:0},
+  {question:"Rôle de la carence œstrogénique",choices:[
+    "Accélération du remodelage osseux avec augmentation de la résorption et baisse de la DMO",
+    "Stimulation préférentielle des ostéoblastes entraînant hausse de formation osseuse",
+    "Douleurs articulaires chroniques sans modification mesurable de la DMO",
+    "Favorisation d’une calcification vasculaire indépendante de la densité osseuse"],correct:0},
+  {question:"Part génétique du pic de masse osseuse",choices:[
+    "Environ 80 %","Environ 10 %","Environ 40 %","100 %"],correct:0},
+  {question:"Facteurs favorisant la perte osseuse liée à l’âge",choices:[
+    "Vieillissement, immobilisation prolongée, antécédent de fracture, hyperparathyroïdie secondaire",
+    "Hypercalcémie persistante d’origine endocrinienne sans effet sur la DMO",
+    "Régime riche en protéines associé à activité physique modérée et régulière",
+    "Hydratation excessive avec apports calciques très élevés et surcharge hydrique"],correct:0},
+  {question:"Causes fréquentes d’ostéoporose secondaire",choices:[
+    "Corticothérapie prolongée, hyperparathyroïdie primaire, hypogonadisme, malabsorption intestinale",
+    "Traumatisme osseux répété chez un sujet jeune sans trouble métabolique",
+    "Carence isolée en vitamine C sans perturbation phospho-calcique",
+    "Grossesses rapprochées multiples sans autre facteur de risque identifié"],correct:0},
+  {question:"Indications d’une ostéodensitométrie (DXA)",choices:[
+    "Antécédent de fracture non traumatique ou présence de facteurs de risque cliniques",
+    "Toute douleur lombaire isolée chez un patient de moins de 20 ans",
+    "Recherche exclusive d’une arthrose chez un sujet symptomatique",
+    "Examen systématique avant toute reprise d’activité sportive"],correct:0},
+  {question:"Signes radiologiques d’une fracture vertébrale ostéoporotique",choices:[
+    "Perte de hauteur vertébrale avec déminéralisation homogène et corticale conservée",
+    "Ostéolyse corticale localisée avec destruction étendue de l’os",
+    "Présence d’un nodule calcifié intra-osseux focalisé",
+    "Formation d’une callosité externe visible en périphérie vertébrale"],correct:0},
+  {question:"Bilan biologique de 1ʳᵉ intention",choices:[
+    "NFS, CRP, électrophorèse des protéines, calcémie, phosphatémie, créatinine, 25-OH-vitamine D",
+    "Ionogramme sanguin et bilan hépatique uniquement en première ligne",
+    "Recherche systématique de marqueurs tumoraux sans contexte évocateur",
+    "Dosage isolé de la PTH sans autres examens complémentaires"],correct:0},
+  {question:"Bilan biologique de 2ᵉ intention (selon contexte)",choices:[
+    "PTH, TSH, cortisol (ou cortisolurie), coefficient de saturation de la transferrine, testostérone chez l’homme",
+    "Dosage unique de testostérone plasmatique sans autres investigations",
+    "Bilan hépatique complet réalisé en l’absence d’arguments cliniques spécifiques",
+    "Marqueurs tumoraux ciblés sans orientation clinique préalable"],correct:0},
+  {question:"Apports recommandés en calcium et vitamine D",choices:[
+    "Calcium 1–1,2 g/j et 25-OH-vitamine D ≥ 30 ng/mL",
+    "Calcium 0,1 g/j avec apport en vitamine D non contrôlé",
+    "Calcium 3 g/j et 25-OH-vitamine D ≥ 100 ng/mL",
+    "Aucun apport calcique ou vitaminique spécifique requis"],correct:0},
+  {question:"Mesures hygiéno-diététiques essentielles",choices:[
+    "Activité en charge régulière, arrêt du tabac, prévention des chutes, réduction de la consommation d’alcool",
+    "Repos strict prolongé et diminution volontaire de l’apport calcique alimentaire",
+    "Supplémentation systématique par vitamine K seule sans autres mesures",
+    "Augmentation isolée de l’apport calcique sans modification de l’activité physique"],correct:0},
+  {question:"Objectifs du traitement médicamenteux",choices:[
+    "Réduire le risque de fractures cliniques et stabiliser ou augmenter la DMO mesurée",
+    "Obtenir une augmentation maximale de la masse osseuse quel que soit le profil de risque",
+    "Soulager complètement toute douleur aiguë en moins de 24 heures de façon systématique",
+    "Se limiter uniquement à la prévention des chutes sans agir sur la masse osseuse"],correct:0},
+  {question:"Faut-il réaliser une DXA avant traitement ?",choices:[
+    "Oui, avant décision thérapeutique, sauf urgence après fracture sévère",
+    "Non, la DXA n’est jamais nécessaire pour démarrer un traitement",
+    "Oui, uniquement chez le sexe masculin pour orienter la prise en charge",
+    "Oui, seulement chez les patients de moins de 30 ans avant toute décision"],correct:0},
+  {question:"Indication de traitement après fracture sévère",choices:[
+    "Traitement impératif si T-score ≤ −1 quel que soit l’âge du patient",
+    "Traitement uniquement si T-score ≤ −3, quels que soient les antécédents",
+    "Aucun traitement pharmacologique n’est nécessaire dans ce contexte",
+    "Limiter la prise en charge à la rééducation fonctionnelle sans médicament"],correct:0},
+  {question:"Indication après fracture non sévère",choices:[
+    "Proposer un traitement si T-score ≤ −2 ; entre −2 et −1 avis spécialisé recommandé",
+    "Toujours initier un traitement quel que soit le T-score sans autre évaluation",
+    "Ne traiter que si le T-score est supérieur à −1 et absence d’antécédent fracturaire",
+    "Se limiter exclusivement à la rééducation sans traitement pharmacologique"],correct:0},
+  {question:"Indication sans fracture",choices:[
+    "Initier un traitement si T-score ≤ −3 ; si T-score entre −3 et −2 avis spécialisé requis",
+    "Traiter systématiquement tous les patients même si la DMO est normale (> −1)",
+    "Ne jamais traiter en l’absence de fracture, quel que soit le T-score mesuré",
+    "Surveiller cliniquement et refaire la DMO périodiquement sans traitement initial"],correct:0},
+  {question:"Exemples de bisphosphonates utilisés",choices:[
+    "Alendronate per os, risédronate per os, ibandronate oral ou zolédronate en perfusion IV",
+    "Raloxifène, tériparatide, dénosumab et supplémentation calcium-vitamine D",
+    "Association calcium + vitamine D seule utilisée en remplacement des médicaments",
+    "Statines, antihypertenseurs et anticoagulants proposés comme alternatives"],correct:0},
+  {question:"Mécanisme d’action des bisphosphonates",choices:[
+    "Inhibition des ostéoclastes entraînant une diminution de la résorption osseuse",
+    "Stimulation exclusive des ostéoblastes augmentant la formation osseuse",
+    "Augmentation de l’absorption intestinale du calcium sans effet cellulaire",
+    "Blocage de la PTH sécrétée par les parathyroïdes comme mécanisme principal"],correct:0},
+  {question:"Modalités de prise des bisphosphonates oraux",choices:[
+    "À jeun, grand verre d’eau, position debout, 30–60 minutes avant le repas",
+    "Au coucher immédiatement après un produit laitier consommé",
+    "Avec un repas riche en calcium afin d’améliorer l’absorption digestive",
+    "Après une activité physique intense pour optimiser l’efficacité clinique"],correct:0},
+  {question:"Effets indésirables majeurs des bisphosphonates",choices:[
+    "Troubles digestifs, ostéonécrose de la mâchoire et fractures atypiques du fémur",
+    "Insuffisance rénale aiguë due à toute voie d’administration par perfusion",
+    "Thrombocytopénie sévère d’apparition précoce après la première dose",
+    "Neuropathie périphérique progressive imputable aux molécules utilisées"],correct:0},
+  {question:"Mécanisme du dénosumab",choices:[
+    "Anticorps monoclonal anti-RANKL réduisant la formation et l’activité des ostéoclastes",
+    "Analogue de la PTH administré en injections quotidiennes sous-cutanées",
+    "Antagoniste de la calcitonine agissant sur la résorption osseuse corticale",
+    "Inhibiteur de la sclérotine favorisant l’anabolisme osseux trabéculaire"],correct:0},
+  {question:"Posologie du dénosumab",choices:[
+    "Injection sous-cutanée réalisée tous les six mois en milieu adéquat",
+    "Comprimé oral administré quotidiennement au moment des repas",
+    "Perfusion intraveineuse hebdomadaire sous surveillance hospitalière",
+    "Patch transdermique renouvelé mensuellement par application cutanée"],correct:0},
+  {question:"Précaution à l’arrêt du dénosumab",choices:[
+    "Prévoir un relais par bisphosphonate pour éviter un rebond de résorption osseuse",
+    "Aucune précaution particulière n’est nécessaire lors de l’arrêt du traitement",
+    "Remplacer par supplémentation calcique seule sans autre médicament spécifique",
+    "Diminuer progressivement la dose sur une année complète avant l’arrêt"],correct:0},
+  {question:"Indication du raloxifène",choices:[
+    "Femme ménopausée pour prévention des fractures vertébrales quand risque périphérique faible",
+    "Sujet masculin jeune présentant une ostéoporose post-traumatique légère",
+    "Traitement de première intention systématique chez toute femme post-ménopausée",
+    "Utilisation principale pour stimuler l’appétit chez des patients dénutris"],correct:0},
+  {question:"Contre-indication majeure du raloxifène",choices:[
+    "Antécédent de thrombose veineuse profonde ou d’embolie pulmonaire connue",
+    "Insuffisance rénale modérée sans facteurs de risque thrombotique associés",
+    "Hypothyroïdie stabilisée sous traitement substitutif approprié",
+    "Hypercholestérolémie légère non traitée par hypolipémiants"],correct:0},
+  {question:"Indication du tériparatide",choices:[
+    "Traitement des formes sévères d’ostéoporose avec au moins deux fractures vertébrales",
+    "Prévention primaire de l’ostéoporose chez l’enfant en période de croissance",
+    "Traitement d’entretien systématique après une cure de bisphosphonates",
+    "Remède destiné à corriger une anémie ferriprive résistante aux traitements"],correct:0},
+  {question:"Mécanisme du tériparatide",choices:[
+    "Analogue de la PTH administré en injections intermittentes stimulant la formation osseuse",
+    "Inhibiteur puissant des ostéoclastes réduisant la résorption osseuse",
+    "Antagoniste de la calcitonine utilisé pour diminuer la résorption osseuse",
+    "Dérivé synthétique de la vitamine D employé comme anabolisant osseux"],correct:0},
+  {question:"Indication du traitement hormonal de la ménopause (THM)",choices:[
+    "Femme de 50–60 ans présentant symptômes climatériques et ostéoporose potentielle",
+    "Homme de plus de 60 ans présentant ostéoporose post-andropause sévère",
+    "Adolescent en croissance nécessitant une supplémentation hormonale",
+    "Patient insuffisant rénal terminal candidat à un THM systématique"],correct:0},
+  {question:"Risques associés au THM",choices:[
+    "Augmentation possible du risque cardiovasculaire, du cancer du sein et des événements thromboemboliques",
+    "Absence totale de toxicité ou d’effets indésirables documentés cliniquement",
+    "Réduction systématique du risque cardiovasculaire chez toutes les utilisatrices",
+    "Effet protecteur majeur contre les infections virales et bactériennes"],correct:0},
+  {question:"Suivi du traitement anti-ostéoporotique",choices:[
+    "Évaluer tolérance et observance, faire bilans adaptés et répéter la DMO tous les 2–3 ans",
+    "Réaliser une DMO mensuelle systématique pour ajuster le traitement de manière continue",
+    "Effectuer un bilan biologique complet seulement tous les dix ans sans suivi intermédiaire",
+    "S’appuyer exclusivement sur les symptômes cliniques sans examens complémentaires"],correct:0},
+  {question:"Définition de l’ostéomalacie",choices:[
+    "Défaut de minéralisation de la matrice osseuse entraînant excès d’ostéoïde et os mou et fragile",
+    "Perte osseuse liée au vieillissement physiologique sans défaut de minéralisation",
+    "Infection osseuse chronique responsable de fragilité osseuse localisée",
+    "Tumeur bénigne du tissu osseux créant des lésions lytique focales"],correct:0},
+  {question:"Causes fréquentes d’ostéomalacie",choices:[
+    "Carence en vitamine D (apport/exposition insuffisants, malabsorption) et troubles du phosphore",
+    "Excès chronique de vitamine D provoquant hyperminéralisation osseuse généralisée",
+    "Traumatismes répétés chez des sujets jeunes sans anomalie métabolique associée",
+    "Consommation excessive de protéines alimentaires sans retentissement métabolique"],correct:0},
+  {question:"Biologie typique d’une ostéomalacie par carence en vitamine D",choices:[
+    "Hypocalcémie, hypophosphatémie, hypocalciurie, phosphatases alcalines élevées, 25-OH-D très bas, hyperparathyroïdie secondaire",
+    "Hypercalcémie avec phosphatémie élevée et phosphatases alcalines normales",
+    "Glycosurie isolée en l’absence d’anomalies phospho-calciques significatives",
+    "Hyperkaliémie marquée comme anomalie biologique principale observée"],correct:0}
+];
+
+// --- Quiz logic ---
+const SECS_PER_Q = 15;
+const SCORE_GOOD = 10;
+const SCORE_BAD = -20;
+
+let order = [...Array(QUESTIONS.length).keys()].sort(() => Math.random() - 0.5);
+let idx = 0, score = 0, timer = SECS_PER_Q, intervalId = null, locked = false;
+
+// mapping for shuffled choices each render
+let currentChoiceOrder = [0,1,2,3];
+let currentCorrectDisplayIndex = 0;
+
+const qEl = document.querySelector('.question');
+const choicesEl = document.querySelector('.choices');
+const timerEl = document.querySelector('.timer');
+const scoreEl = document.querySelector('.score');
+const qnumEl = document.querySelector('.qnum');
+const qtotalEl = document.querySelector('.qtotal');
+const nextBtn = document.querySelector('.next');
+const barEl = document.querySelector('.bar');
+
+qtotalEl.textContent = QUESTIONS.length;
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function renderQuestion() {
+  locked = false; nextBtn.disabled = true; timer = SECS_PER_Q; timerEl.textContent = timer;
+  const q = QUESTIONS[order[idx]];
+  qnumEl.textContent = idx + 1;
+  qEl.textContent = q.question;
+  choicesEl.innerHTML = '';
+
+  // shuffle the choice indices and compute where the correct one lands
+  currentChoiceOrder = shuffle([0,1,2,3]);
+  currentCorrectDisplayIndex = currentChoiceOrder.indexOf(q.correct);
+
+  currentChoiceOrder.forEach((origIndex, displayIndex) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice'; btn.type = 'button';
+    btn.innerHTML = '<strong>' + ['A','B','C','D'][displayIndex] + '.</strong> ' + q.choices[origIndex];
+    btn.addEventListener('click', () => choose(displayIndex));
+    choicesEl.appendChild(btn);
+  });
+
+  updateBar(); if (intervalId) clearInterval(intervalId); intervalId = setInterval(tick, 1000);
+}
+
+function tick() {
+  if (locked) return;
+  timer -= 1; if (timer <= 0) { timer = 0; timeout(); }
+  timerEl.textContent = timer; updateBar();
+}
+
+function updateBar() {
+  const pct = ((SECS_PER_Q - timer) / SECS_PER_Q) * 100;
+  barEl.style.width = pct + '%';
+}
+
+function choose(displayIndex) {
+  if (locked) return;
+  locked = true;
+  const nodes = Array.from(document.querySelectorAll('.choice'));
+  nodes.forEach((n, j) => {
+    if (j === currentCorrectDisplayIndex) n.classList.add('correct');
+    if (j === displayIndex && displayIndex !== currentCorrectDisplayIndex) n.classList.add('wrong');
+    n.disabled = true;
+  });
+  score += (displayIndex === currentCorrectDisplayIndex) ? SCORE_GOOD : SCORE_BAD;
+  scoreEl.textContent = score; nextBtn.disabled = false; clearInterval(intervalId);
+}
+
+function timeout() {
+  if (locked) return;
+  const nodes = Array.from(document.querySelectorAll('.choice'));
+  nodes.forEach((n, j) => { if (j === currentCorrectDisplayIndex) n.classList.add('correct'); n.disabled = true; });
+  score += SCORE_BAD; scoreEl.textContent = score; locked = true; nextBtn.disabled = false; clearInterval(intervalId);
+}
+
+nextBtn.addEventListener('click', () => {
+  idx += 1; if (idx >= QUESTIONS.length) endQuiz(); else renderQuestion();
+});
+
+function endQuiz() {
+  clearInterval(intervalId);
+  const container = document.querySelector('.card');
+  container.innerHTML = `
+    <h1>Résultat</h1>
+    <p class="score" style="font-size:22px;">Score final : ${score} points</p>
+    <p class="muted">Barème : +10 bonne réponse · -20 mauvaise / temps écoulé</p>
+    <button class="btn" onclick="location.reload()">Rejouer</button>
+  `;
+}
+
+renderQuestion();
+</script>
+</body>
+</html>
